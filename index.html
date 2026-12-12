@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NS Quiz</title>
+<meta name="theme-color" content="#46178f">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:"Segoe UI",Roboto,system-ui,-apple-system,sans-serif;color:#fff;background:radial-gradient(circle at 20% 10%,#6a2fc2 0,#46178f 40%,#2a0b5c 100%);background-attachment:fixed;min-height:100%;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:0}
+input,select{font-family:inherit}
+.ekran{min-height:100vh;padding:18px;display:flex;flex-direction:column;gap:16px;max-width:1200px;margin:0 auto}
+.merkez{justify-content:center;align-items:center;text-align:center}
+.logo{font-size:56px;font-weight:900;letter-spacing:-1px;text-shadow:0 4px 0 rgba(0,0,0,.25)}
+.logo span{color:#ffd23f}
+.alt{opacity:.85;font-size:18px;margin-top:-8px}
+.kart{background:#fff;color:#2b2b2b;border-radius:18px;padding:20px;box-shadow:0 8px 0 rgba(0,0,0,.18)}
+.merkez .kart{width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px}
+.btn{background:#ffd23f;color:#2b1060;font-weight:800;font-size:18px;padding:14px 18px;border-radius:12px;box-shadow:0 4px 0 #c79b00;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #c79b00}
+.btn:disabled{opacity:.45;pointer-events:none}
+.btn.buyuk{font-size:22px;padding:18px}
+.btn.ikinci{background:#46178f;color:#fff;box-shadow:0 4px 0 #2a0b5c}
+.btn.kucuk-btn{font-size:14px;padding:8px 12px;box-shadow:0 3px 0 #c79b00}
+.ayrac{color:#888;font-size:14px}
+input[type=text],input:not([type]),input[inputmode],select{width:100%;padding:14px;border:3px solid #ddd;border-radius:12px;font-size:20px;font-weight:700;text-align:center;color:#2b2b2b;background:#fff;outline:none}
+input:focus,select:focus{border-color:#46178f}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;z-index:99;max-width:90%;text-align:center;animation:gir .2s}
+@keyframes gir{from{opacity:0;transform:translate(-50%,10px)}}
+/* lobi */
+.lobi-ust{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.lobi-ust{grid-template-columns:1fr}}
+.kod-kart{text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.qr{width:220px;height:220px;border-radius:10px;background:#eee}
+.kod{font-size:54px;font-weight:900;letter-spacing:4px;color:#46178f;line-height:1}
+.kucuk{font-size:14px;color:#666;font-weight:600}
+.link{font-size:12px;color:#888;word-break:break-all}
+.ayar-kart{display:flex;flex-direction:column;gap:8px}
+.ayar-kart h3,.oyuncu-kart h3{color:#46178f}
+.ayar-kart label{font-weight:700;font-size:14px;color:#555;margin-top:4px}
+.secim{display:flex;gap:8px;flex-wrap:wrap}
+.secim button{flex:1;min-width:56px;padding:10px;border-radius:10px;background:#eee;color:#333;font-weight:800;font-size:16px}
+.secim button.aktif{background:#46178f;color:#fff}
+.ayar-kart select{font-size:16px;padding:10px}
+.onay{display:flex;align-items:center;gap:10px;font-size:16px!important;color:#333!important;cursor:pointer;margin-top:8px!important}
+.onay input{width:22px;height:22px;accent-color:#46178f}
+.gizli{display:none!important}
+.liste{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;min-height:44px}
+.chip{background:#46178f;color:#fff;padding:10px 16px;border-radius:30px;font-weight:800;font-size:18px;animation:pop .25s}
+.chip.off{opacity:.4}
+@keyframes pop{from{transform:scale(.5)}}
+.bos{color:#999;font-weight:600}
+/* soru (host) */
+.ust-bar{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:18px}
+.etiket{background:rgba(255,255,255,.18);padding:6px 14px;border-radius:30px}
+.soru-kart{background:#fff;color:#222;border-radius:18px;padding:28px 22px;font-size:34px;font-weight:800;text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.18)}
+.orta{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.sayac{width:96px;height:96px;border-radius:50%;background:#fff;color:#46178f;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:900;box-shadow:0 6px 0 rgba(0,0,0,.18);flex-shrink:0}
+.sayac.az{color:#e21b3c;animation:nabiz .5s infinite alternate}
+@keyframes nabiz{to{transform:scale(1.08)}}
+.cevap-say{text-align:center;font-weight:800;font-size:20px}
+.cevap-say b{font-size:42px;display:block}
+.bar{height:10px;background:rgba(255,255,255,.2);border-radius:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:#ffd23f;width:100%;transition:width .2s linear}
+.secenekler{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1}
+.sec{display:flex;align-items:center;gap:14px;padding:18px;border-radius:14px;font-size:26px;font-weight:800;color:#fff;text-align:left;min-height:86px;box-shadow:0 5px 0 rgba(0,0,0,.25);position:relative;transition:opacity .2s,transform .1s}
+.sec:active{transform:translateY(3px)}
+.sec .s{font-size:30px;width:36px;text-align:center;flex-shrink:0}
+.sec .adet{margin-left:auto;background:rgba(0,0,0,.25);padding:4px 12px;border-radius:20px;font-size:20px}
+.r{background:#e21b3c}.b{background:#1368ce}.y{background:#d89e00}.g{background:#26890c}
+.sec.soluk{opacity:.28}
+.sec.dogru::after{content:"✔";position:absolute;right:-6px;top:-10px;background:#fff;color:#26890c;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.sec.secildi{outline:5px solid #fff;outline-offset:-5px}
+@media(max-width:760px){.soru-kart{font-size:22px;padding:20px 16px}.sec{font-size:18px;min-height:70px;padding:14px}.sec .s{font-size:22px;width:26px}.sayac{width:70px;height:70px;font-size:30px}}
+/* sıralama */
+.sira-liste{display:flex;flex-direction:column;gap:8px}
+.sira{display:flex;align-items:center;gap:12px;background:#fff;color:#222;padding:12px 16px;border-radius:12px;font-weight:800;font-size:20px;animation:pop .3s}
+.sira .no{width:34px;height:34px;border-radius:50%;background:#46178f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.sira .p{margin-left:auto;color:#46178f}
+.sira .art{color:#26890c;font-size:15px;margin-left:8px}
+.sira.ben{outline:4px solid #ffd23f}
+.alt-bar{display:flex;justify-content:flex-end;gap:10px}
+.baslik{font-size:30px;font-weight:900;text-align:center}
+/* podyum */
+.podyum{display:flex;align-items:flex-end;justify-content:center;gap:12px;margin:10px 0}
+.pd{display:flex;flex-direction:column;align-items:center;gap:6px;width:30%;max-width:200px}
+.pd .isim{font-weight:900;font-size:20px;text-align:center;word-break:break-word}
+.pd .kutu{width:100%;border-radius:12px 12px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:10px;font-weight:900;font-size:34px;color:#2b1060;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+.pd .kutu small{font-size:15px}
+.p1 .kutu{height:190px;background:#ffd23f}.p2 .kutu{height:140px;background:#e6e6e6}.p3 .kutu{height:105px;background:#e0a066}
+.konfeti{position:fixed;top:-20px;width:10px;height:16px;z-index:50;animation:dus linear forwards;pointer-events:none}
+@keyframes dus{to{transform:translateY(110vh) rotate(720deg)}}
+/* oyuncu */
+.oy-ust{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.oy-soru{background:#fff;color:#222;border-radius:16px;padding:18px;font-size:21px;font-weight:800;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.oy-sec{display:grid;grid-template-columns:1fr;gap:10px;flex:1}
+.oy-sec .sec{font-size:19px;min-height:64px}
+.durum{font-size:26px;font-weight:900;text-align:center}
+.durum small{display:block;font-size:17px;font-weight:600;opacity:.85;margin-top:8px}
+.buyuk-ikon{font-size:80px;line-height:1}
+.sonuc-ekran.dogru-bg{background:#26890c}
+.sonuc-ekran.yanlis-bg{background:#e21b3c}
+.tam{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+.puan-kutu{background:rgba(0,0,0,.25);padding:10px 22px;border-radius:30px;font-weight:900;font-size:22px}
+.yukleniyor{font-size:22px;font-weight:800}
+.spin{width:46px;height:46px;border:5px solid rgba(255,255,255,.3);border-top-color:#ffd23f;border-radius:50%;animation:don 1s linear infinite;margin:0 auto 14px}
+@keyframes don{to{transform:rotate(360deg)}}
+.hazir-no{font-size:110px;font-weight:900;line-height:1;text-shadow:0 6px 0 rgba(0,0,0,.25)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ================= SORULAR =================
+   Biçim: [kategori, soru, DOĞRU cevap, yanlış1, yanlış2, yanlış3]
+   Yeni soru eklemek için aynı biçimde satır ekle. */
+const SORULAR = [
+// --- Tarih ---
+["Tarih","İstanbul hangi yıl fethedildi?","1453","1071","1299","1517"],
+["Tarih","Malazgirt Meydan Muharebesi hangi yıl yapıldı?","1071","1176","1243","1402"],
+["Tarih","TBMM hangi tarihte açıldı?","23 Nisan 1920","29 Ekim 1923","19 Mayıs 1919","30 Ağustos 1922"],
+["Tarih","Cumhuriyet hangi tarihte ilan edildi?","29 Ekim 1923","23 Nisan 1920","24 Temmuz 1923","10 Kasım 1938"],
+["Tarih","Osmanlı Devleti'nin kurucusu kimdir?","Osman Bey","Orhan Bey","Ertuğrul Gazi","I. Murad"],
+["Tarih","Kanuni Sultan Süleyman'ın babası kimdir?","Yavuz Sultan Selim","II. Bayezid","Fatih Sultan Mehmet","III. Murad"],
+["Tarih","Atatürk Samsun'a hangi tarihte çıktı?","19 Mayıs 1919","23 Nisan 1920","30 Ağustos 1922","4 Eylül 1919"],
+["Tarih","Lozan Barış Antlaşması hangi yıl imzalandı?","1923","1920","1918","1926"],
+["Tarih","I. Dünya Savaşı hangi yıl başladı?","1914","1918","1905","1939"],
+["Tarih","II. Dünya Savaşı hangi yıl sona erdi?","1945","1944","1939","1950"],
+["Tarih","Japonya'nın Pearl Harbor'a saldırısı hangi yıl oldu?","1941","1939","1944","1945"],
+["Tarih","Ay'a ayak basan ilk insan kimdir?","Neil Armstrong","Buzz Aldrin","Yuri Gagarin","Michael Collins"],
+["Tarih","Uzaya çıkan ilk insan kimdir?","Yuri Gagarin","Neil Armstrong","John Glenn","Valentina Tereşkova"],
+["Tarih","Berlin Duvarı hangi yıl yıkıldı?","1989","1991","1985","1961"],
+["Tarih","Fransız İhtilali hangi yıl gerçekleşti?","1789","1815","1848","1776"],
+["Tarih","1492'de Amerika kıtasına ulaşan denizci kimdir?","Kristof Kolomb","Macellan","Vasco da Gama","James Cook"],
+["Tarih","Türk kadınlarına milletvekili seçme ve seçilme hakkı hangi yıl verildi?","1934","1923","1930","1946"],
+["Tarih","Harf İnkılabı (yeni Türk alfabesi) hangi yıl kabul edildi?","1928","1923","1934","1925"],
+["Tarih","Çanakkale Deniz Zaferi hangi tarihte kazanıldı?","18 Mart 1915","30 Ağustos 1922","25 Nisan 1915","9 Eylül 1922"],
+["Tarih","Orhun (Göktürk) Yazıtları bugün hangi ülkededir?","Moğolistan","Kazakistan","Çin","Türkmenistan"],
+["Tarih","Büyük Taarruz sonrası kazanılan zaferin tarihi nedir?","30 Ağustos 1922","29 Ekim 1923","18 Mart 1915","23 Nisan 1920"],
+["Tarih","Mimar Sinan'ın 'ustalık eserim' dediği cami hangisidir?","Selimiye Camii","Süleymaniye Camii","Şehzade Camii","Sultanahmet Camii"],
+// --- Coğrafya ---
+["Coğrafya","Türkiye'nin en yüksek dağı hangisidir?","Ağrı Dağı","Erciyes Dağı","Uludağ","Kaçkar Dağı"],
+["Coğrafya","Türkiye'nin en büyük gölü hangisidir?","Van Gölü","Tuz Gölü","Beyşehir Gölü","Eğirdir Gölü"],
+["Coğrafya","Tamamı Türkiye'de olan en uzun nehir hangisidir?","Kızılırmak","Sakarya","Fırat","Yeşilırmak"],
+["Coğrafya","Dünyanın en büyük okyanusu hangisidir?","Büyük Okyanus (Pasifik)","Atlas Okyanusu","Hint Okyanusu","Arktik Okyanusu"],
+["Coğrafya","Dünyanın en yüksek dağı hangisidir?","Everest","K2","Kilimanjaro","Mont Blanc"],
+["Coğrafya","Yüzölçümü en büyük ülke hangisidir?","Rusya","Kanada","Çin","ABD"],
+["Coğrafya","Avustralya'nın başkenti neresidir?","Kanberra","Sidney","Melbourne","Perth"],
+["Coğrafya","Kanada'nın başkenti neresidir?","Ottava","Toronto","Vancouver","Montreal"],
+["Coğrafya","Brezilya'nın başkenti neresidir?","Brasilia","Rio de Janeiro","São Paulo","Salvador"],
+["Coğrafya","İsviçre'nin başkenti neresidir?","Bern","Cenevre","Zürih","Basel"],
+["Coğrafya","Türkiye'de kaç il vardır?","81","79","82","76"],
+["Coğrafya","Yüzölçümü en büyük ilimiz hangisidir?","Konya","Sivas","Erzurum","Ankara"],
+["Coğrafya","Sakarya sınırları içinde bulunan göl hangisidir?","Sapanca Gölü","Eğirdir Gölü","Tuz Gölü","Beyşehir Gölü"],
+["Coğrafya","Uşak hangi coğrafi bölgemizdedir?","Ege","İç Anadolu","Akdeniz","Marmara"],
+["Coğrafya","Sahra Çölü hangi kıtadadır?","Afrika","Asya","Avustralya","Güney Amerika"],
+["Coğrafya","Dünyanın yüzölçümü en küçük ülkesi hangisidir?","Vatikan","Monako","San Marino","Malta"],
+["Coğrafya","Karadeniz'i Marmara Denizi'ne bağlayan boğaz hangisidir?","İstanbul Boğazı","Çanakkale Boğazı","Cebelitarık Boğazı","Hürmüz Boğazı"],
+["Coğrafya","Peri bacalarıyla ünlü Göreme hangi ilimizdedir?","Nevşehir","Kayseri","Konya","Aksaray"],
+["Coğrafya","Travertenleriyle ünlü Pamukkale hangi ilimizdedir?","Denizli","Aydın","Muğla","Burdur"],
+["Coğrafya","Sümela Manastırı hangi ilimizdedir?","Trabzon","Rize","Artvin","Giresun"],
+["Coğrafya","Dev heykelleriyle ünlü Nemrut Dağı hangi ilimizdedir?","Adıyaman","Malatya","Şanlıurfa","Mardin"],
+["Coğrafya","Efes Antik Kenti hangi ilimizdedir?","İzmir","Aydın","Manisa","Muğla"],
+["Coğrafya","Türkiye kaç ülke ile kara sınırına sahiptir?","8","6","7","9"],
+["Coğrafya","Hollanda'nın başkenti neresidir?","Amsterdam","Rotterdam","Lahey","Brüksel"],
+["Coğrafya","Mısır'dan geçip Akdeniz'e dökülen ünlü nehir hangisidir?","Nil","Fırat","Amazon","Tuna"],
+["Coğrafya","Hangisi bir Avrupa ülkesi değildir?","Fas","Portekiz","Macaristan","Danimarka"],
+// --- Bilim ---
+["Bilim","Suyun kimyasal formülü nedir?","H₂O","CO₂","O₂","H₂O₂"],
+["Bilim","Altının kimyasal sembolü nedir?","Au","Ag","Al","Fe"],
+["Bilim","'Fe' hangi elementin sembolüdür?","Demir","Flor","Fosfor","Kurşun"],
+["Bilim","Güneş'e en yakın gezegen hangisidir?","Merkür","Venüs","Mars","Dünya"],
+["Bilim","Güneş Sistemi'nin en büyük gezegeni hangisidir?","Jüpiter","Satürn","Neptün","Uranüs"],
+["Bilim","'Kızıl gezegen' olarak bilinen gezegen hangisidir?","Mars","Venüs","Jüpiter","Merkür"],
+["Bilim","Halkalarıyla en çok bilinen gezegen hangisidir?","Satürn","Mars","Merkür","Venüs"],
+["Bilim","Yetişkin bir insanda kaç kemik vardır?","206","186","212","300"],
+["Bilim","İnsan kalbi kaç odacıklıdır?","4","2","3","6"],
+["Bilim","Işığın boşluktaki hızı yaklaşık kaç km/s'dir?","300.000","30.000","3.000","3.000.000"],
+["Bilim","Yer çekimi kanunuyla bilinen bilim insanı kimdir?","Isaac Newton","Galileo","Einstein","Darwin"],
+["Bilim","İzafiyet (görelilik) teorisini kim geliştirdi?","Albert Einstein","Isaac Newton","Nikola Tesla","Stephen Hawking"],
+["Bilim","Penisilini kim keşfetti?","Alexander Fleming","Louis Pasteur","Marie Curie","Robert Koch"],
+["Bilim","Telefonun mucidi olarak bilinen kişi kimdir?","Graham Bell","Edison","Tesla","Marconi"],
+["Bilim","Bitkilerin güneş ışığıyla besin üretmesine ne denir?","Fotosentez","Solunum","Terleme","Fermantasyon"],
+["Bilim","Saf su deniz seviyesinde kaç °C'de kaynar?","100","90","80","120"],
+["Bilim","Doğadaki en sert madde hangisidir?","Elmas","Çelik","Kuvars","Granit"],
+["Bilim","Havada en çok bulunan gaz hangisidir?","Azot (Nitrojen)","Oksijen","Karbondioksit","Argon"],
+["Bilim","İnsan vücudunun en büyük organı hangisidir?","Deri","Karaciğer","Akciğer","Beyin"],
+["Bilim","'Işık yılı' neyin birimidir?","Uzaklık","Zaman","Hız","Parlaklık"],
+["Bilim","Ses hangi ortamda yayılamaz?","Boşlukta","Suda","Havada","Demirde"],
+["Bilim","World Wide Web'i (www) kim icat etti?","Tim Berners-Lee","Bill Gates","Steve Jobs","Mark Zuckerberg"],
+["Bilim","Bilgisayardaki CPU'nun Türkçe karşılığı nedir?","Merkezi İşlem Birimi","Ekran Kartı","Sabit Disk","Bellek"],
+["Bilim","Çeliğin ana bileşeni hangi elementtir?","Demir","Alüminyum","Bakır","Krom"],
+["Bilim","Gazaltı (MAG) kaynağında yaygın kullanılan koruyucu gaz karışımı hangisidir?","Argon + CO₂","Oksijen + Azot","Hidrojen + Helyum","Metan + Propan"],
+["Bilim","Pi sayısı yaklaşık kaçtır?","3,14","2,71","1,61","3,41"],
+["Bilim","Bir üçgenin iç açıları toplamı kaç derecedir?","180","360","90","270"],
+["Bilim","Roma rakamıyla 'L' kaçtır?","50","100","500","5"],
+["Bilim","Hangisi asal sayıdır?","17","21","27","15"],
+// --- Spor ---
+["Spor","Bir futbol takımı sahada kaç oyuncuyla oynar?","11","10","9","12"],
+["Spor","Basketbolda bir takım sahada kaç oyuncuyla oynar?","5","6","7","4"],
+["Spor","Voleybolda bir takım sahada kaç oyuncuyla oynar?","6","5","7","8"],
+["Spor","Yaz Olimpiyat Oyunları kaç yılda bir yapılır?","4","2","3","5"],
+["Spor","Türkiye 2002 Dünya Kupası'nı kaçıncı bitirdi?","3.","2.","4.","8."],
+["Spor","Galatasaray UEFA Kupası'nı hangi yıl kazandı?","2000","1999","2002","2005"],
+["Spor","En çok Dünya Kupası kazanan ülke hangisidir?","Brezilya","Almanya","İtalya","Arjantin"],
+["Spor","2022 Dünya Kupası'nı hangi ülke kazandı?","Arjantin","Fransa","Brezilya","Hırvatistan"],
+["Spor","'Cep Herkülü' Naim Süleymanoğlu hangi sporu yapıyordu?","Halter","Güreş","Boks","Judo"],
+["Spor","Satrançta oyun başında her oyuncunun kaç piyonu vardır?","8","6","10","16"],
+["Spor","Satrançta hangi taş mat edilince oyun biter?","Şah","Vezir","Kale","At"],
+["Spor","Wimbledon tenis turnuvası hangi ülkede yapılır?","İngiltere","Fransa","ABD","Avustralya"],
+["Spor","Maraton koşusu yaklaşık kaç kilometredir?","42","21","50","35"],
+["Spor","Galatasaray hangi yıl kuruldu?","1905","1903","1907","1923"],
+["Spor","Sakaryaspor'un renkleri nedir?","Yeşil-Siyah","Sarı-Lacivert","Kırmızı-Beyaz","Bordo-Mavi"],
+["Spor","Okey oyununda toplam kaç taş vardır?","106","104","108","100"],
+["Spor","Tavlada her oyuncunun kaç pulu vardır?","15","12","16","10"],
+["Spor","Bir futbol maçının normal süresi kaç dakikadır?","90","80","100","120"],
+// --- Sanat & Edebiyat ---
+["Sanat","İstiklal Marşı'nın şairi kimdir?","Mehmet Akif Ersoy","Namık Kemal","Ziya Gökalp","Tevfik Fikret"],
+["Sanat","İstiklal Marşı hangi tarihte kabul edildi?","12 Mart 1921","23 Nisan 1920","29 Ekim 1923","19 Mayıs 1919"],
+["Sanat","Mona Lisa tablosunu kim yaptı?","Leonardo da Vinci","Michelangelo","Picasso","Rembrandt"],
+["Sanat","'Yıldızlı Gece' tablosu hangi ressama aittir?","Van Gogh","Monet","Dali","Picasso"],
+["Sanat","'Sefiller' romanının yazarı kimdir?","Victor Hugo","Tolstoy","Balzac","Dickens"],
+["Sanat","'Suç ve Ceza' romanının yazarı kimdir?","Dostoyevski","Tolstoy","Çehov","Gogol"],
+["Sanat","'Don Kişot' romanının yazarı kimdir?","Cervantes","Shakespeare","Dante","Goethe"],
+["Sanat","'Romeo ve Juliet' kimin eseridir?","Shakespeare","Moliere","Goethe","Victor Hugo"],
+["Sanat","Nobel Edebiyat Ödülü alan Türk yazar kimdir?","Orhan Pamuk","Yaşar Kemal","Nazım Hikmet","Elif Şafak"],
+["Sanat","'Çalıkuşu' romanının yazarı kimdir?","Reşat Nuri Güntekin","Halide Edib Adıvar","Ömer Seyfettin","Peyami Safa"],
+["Sanat","'İnce Memed' romanının yazarı kimdir?","Yaşar Kemal","Orhan Kemal","Kemal Tahir","Sait Faik"],
+["Sanat","'Kürk Mantolu Madonna' romanının yazarı kimdir?","Sabahattin Ali","Ahmet Hamdi Tanpınar","Oğuz Atay","Yusuf Atılgan"],
+["Sanat","'Hababam Sınıfı'nın yazarı kimdir?","Rıfat Ilgaz","Aziz Nesin","Muzaffer İzgü","Haldun Taner"],
+["Sanat","Nasreddin Hoca'nın türbesi hangi ilçededir?","Akşehir","Beypazarı","Safranbolu","Bergama"],
+["Sanat","Karagöz'ün gölge oyunundaki ünlü arkadaşı kimdir?","Hacivat","Pişekar","Kavuklu","Keloğlan"],
+["Sanat","Dede Korkut Hikâyeleri hangi Türk boyuyla ilgilidir?","Oğuzlar","Kıpçaklar","Uygurlar","Karluklar"],
+["Sanat","Beethoven hangi ülkede doğmuştur?","Almanya","Avusturya","İtalya","Fransa"],
+["Sanat","Barış Manço'nun ünlü çocuk programının adı nedir?","7'den 77'ye","Bizim Ev","Çocuk Saati","Susam Sokağı"],
+// --- Genel ---
+["Genel","Bir düzinede kaç adet vardır?","12","10","20","6"],
+["Genel","Plaka kodu 54 olan il hangisidir?","Sakarya","Kocaeli","Bolu","Düzce"],
+["Genel","Plaka kodu 64 olan il hangisidir?","Uşak","Kütahya","Manisa","Afyonkarahisar"],
+["Genel","Gökkuşağında kaç renk vardır?","7","5","6","8"],
+["Genel","Örümceklerin kaç bacağı vardır?","8","6","10","12"],
+["Genel","Ahtapotun kaç kalbi vardır?","3","1","2","4"],
+["Genel","Dünyanın en hızlı kara hayvanı hangisidir?","Çita","Aslan","Antilop","At"],
+["Genel","Dünyanın en büyük hayvanı hangisidir?","Mavi balina","Fil","Köpek balinası","Zürafa"],
+["Genel","Muhabbet kuşunun anavatanı neresidir?","Avustralya","Afrika","Güney Amerika","Hindistan"],
+["Genel","Dünyada en çok fındık üreten ülke hangisidir?","Türkiye","İtalya","ABD","Gürcistan"],
+["Genel","Dünyada en çok kahve üreten ülke hangisidir?","Brezilya","Kolombiya","Etiyopya","Türkiye"],
+["Genel","Japonya'nın para birimi nedir?","Yen","Yuan","Won","Rupi"],
+["Genel","İngiltere'nin para birimi nedir?","Sterlin","Euro","Dolar","Frank"],
+["Genel","Toyota hangi ülkenin otomobil markasıdır?","Japonya","Güney Kore","Almanya","ABD"],
+["Genel","Peugeot hangi ülkenin otomobil markasıdır?","Fransa","İtalya","Almanya","İspanya"],
+["Genel","Volvo hangi ülkenin otomobil markasıdır?","İsveç","Norveç","Almanya","Finlandiya"],
+["Genel","1961'de üretilen ilk yerli Türk otomobilinin adı nedir?","Devrim","Anadol","Murat","Togg"],
+["Genel","Togg'un fabrikası hangi ilimizdedir?","Bursa","Kocaeli","Sakarya","Ankara"],
+["Genel","Hangi hayvan kış uykusuna yatar?","Ayı","Kurt","Tilki","Geyik"],
+["Genel","Bir yılda yaklaşık kaç hafta vardır?","52","48","50","56"],
+["Genel","Türk bayrağındaki yıldızın kaç köşesi vardır?","5","6","7","8"],
+["Genel","Satranç tahtasında kaç kare vardır?","64","81","49","100"]
+];
+
+/* ================= YARDIMCILAR ================= */
+const PREFIX = 'nsquiz-';
+const RENK = ['r','b','y','g'];
+const SEKIL = ['▲','◆','●','■'];
+const app = document.getElementById('app');
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kucult = s => String(s).toLocaleLowerCase('tr');
+function depo(k, v){ try{ if(v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){ return null; } }
+function karistir(a){ a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function uyar(m){ const t=document.createElement('div'); t.className='toast'; t.textContent=m; document.body.appendChild(t); setTimeout(()=>t.remove(), 2600); }
+function titre(p){ try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} }
+let actx;
+function bip(f, d=.12, tip='sine', ses=.15){
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    const o=actx.createOscillator(), g=actx.createGain(), t=actx.currentTime;
+    o.type=tip; o.frequency.value=f; o.connect(g); g.connect(actx.destination);
+    g.gain.setValueAtTime(ses,t); g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.start(t); o.stop(t+d);
+  }catch(e){}
+}
+const sesDogru = () => { bip(660,.12); setTimeout(()=>bip(880,.22),120); };
+const sesYanlis = () => bip(200,.35,'sawtooth',.07);
+const sesTik = () => bip(1000,.05,'square',.05);
+function konfeti(){
+  const renk=['#ffd23f','#e21b3c','#1368ce','#26890c','#fff'];
+  for(let i=0;i<90;i++){
+    const k=document.createElement('div'); k.className='konfeti';
+    k.style.left=Math.random()*100+'vw'; k.style.background=renk[i%renk.length];
+    k.style.animationDuration=(2+Math.random()*2.5)+'s'; k.style.animationDelay=(Math.random()*1.2)+'s';
+    document.body.appendChild(k); setTimeout(()=>k.remove(), 5500);
+  }
+}
+const KATEGORILER = ['Karışık', ...new Set(SORULAR.map(s=>s[0]))];
+const tabanUrl = () => location.origin + location.pathname;
+
+/* ================= ANA EKRAN ================= */
+function anaEkran(){
+  history.replaceState(null,'',tabanUrl());
+  app.innerHTML = `<div class="ekran merkez">
+    <div class="logo">NS <span>Quiz</span></div>
+    <p class="alt">Genel kültür yarışması</p>
+    <div class="kart">
+      <button class="btn buyuk" id="kurBtn">🎮 Oyun Kur</button>
+      <div class="ayrac">ya da koda katıl</div>
+      <input id="kodIn" inputmode="numeric" maxlength="6" placeholder="Oyun kodu">
+      <button class="btn ikinci" id="katilBtn">Katıl</button>
+    </div>
+    <p class="alt" style="font-size:14px">Oyunu kuran ekran soruları gösterir, telefonlar cevap verir.</p>
+  </div>`;
+  $('#kurBtn').onclick = hostBaslat;
+  $('#katilBtn').onclick = () => {
+    const k = $('#kodIn').value.replace(/\D/g,'');
+    if(k.length === 6) katilEkran(k); else uyar('6 haneli oyun kodunu yaz');
+  };
+}
+
+/* ================= SUNUCU (HOST) ================= */
+const H = { peer:null, kod:'', oy:new Map(), ayar:{adet:10, sure:20, kat:'Karışık'},
+            hostOynuyor:false, hostAd:'', sorular:[], i:-1, durum:'lobi', basla:0, timer:null, sonTik:-1 };
+
+function hostBaslat(){
+  app.innerHTML = `<div class="ekran merkez"><div><div class="spin"></div><div class="yukleniyor">Oda açılıyor…</div></div></div>`;
+  const kod = String(Math.floor(100000 + Math.random()*900000));
+  const peer = new Peer(PREFIX + kod);
+  peer.on('open', () => { H.peer = peer; H.kod = kod; H.durum = 'lobi'; lobiCiz(); });
+  peer.on('error', e => {
+    if(e.type === 'unavailable-id'){ peer.destroy(); hostBaslat(); return; }
+    if(!H.peer){ app.innerHTML = `<div class="ekran merkez"><div class="durum">Bağlantı kurulamadı 😕<small>İnterneti kontrol edip tekrar dene (${esc(e.type)})</small></div><button class="btn" onclick="anaEkran()">Geri</button></div>`; }
+  });
+  peer.on('disconnected', () => { try{ peer.reconnect(); }catch(e){} });
+  peer.on('connection', conn => {
+    conn.on('data', d => hostVeri(conn, d));
+    conn.on('close', () => {
+      for(const o of H.oy.values()) if(o.conn === conn) o.online = false;
+      if(H.durum === 'lobi') lobiListe();
+    });
+  });
+}
+
+function gonder(o, m){ try{ if(o.conn && o.conn.open) o.conn.send(m); }catch(e){} }
+function herkese(m){ for(const o of H.oy.values()) gonder(o, m); }
+function siralama(){ return [...H.oy.values()].sort((a,b) => b.puan - a.puan); }
+
+function hostVeri(conn, d){
+  if(!d || typeof d !== 'object') return;
+  if(d.t === 'katil'){
+    const ad = String(d.ad || '').trim().slice(0,16);
+    if(!ad) return;
+    const key = kucult(ad);
+    if(H.hostOynuyor && key === kucult(H.hostAd)){ conn.send({t:'red', m:'Bu isim alınmış, başka bir isim yaz'}); return; }
+    let o = H.oy.get(key);
+    if(o && o.online && o.conn && o.conn.open && o.conn !== conn){ conn.send({t:'red', m:'Bu isim alınmış, başka bir isim yaz'}); return; }
+    if(!o){ o = {ad, puan:0, seri:0, cevap:null, ms:0, son:0}; H.oy.set(key, o); }
+    o.conn = conn; o.online = true; conn._key = key;
+    gonder(o, {t:'hosgeldin', ad:o.ad});
+    if(H.durum === 'lobi') { gonder(o, {t:'lobi'}); lobiListe(); }
+    else if(H.durum === 'soru'){ soruGonder(o); if(o.cevap !== null) gonder(o, {t:'alindi'}); }
+    else if(H.durum === 'cevap') gonder(o, sonucPaket(o));
+    else if(H.durum === 'bitti') gonder(o, bitisPaket(o));
+    else gonder(o, {t:'bekle'});
+  } else if(d.t === 'cevap'){
+    const o = H.oy.get(conn._key);
+    if(o) cevapAl(o, d.q, d.a);
+  }
+}
+
+function lobiCiz(){
+  const url = tabanUrl() + '?oda=' + H.kod;
+  const qr = 'https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=10&data=' + encodeURIComponent(url);
+  const A = H.ayar;
+  const secim = (k, liste) => liste.map(v => `<button data-k="${k}" data-v="${v}" class="${A[k]==v?'aktif':''}">${v}</button>`).join('');
+  app.innerHTML = `<div class="ekran">
+    <div class="ust-bar"><div class="logo" style="font-size:30px">NS <span>Quiz</span></div><span class="etiket">Lobi</span></div>
+    <div class="lobi-ust">
+      <div class="kart kod-kart">
+        <div class="kucuk">Telefon kamerasıyla QR'ı okut ya da kodu gir</div>
+        <img class="qr" src="${qr}" alt="QR kod">
+        <div class="kod">${H.kod.slice(0,3)} ${H.kod.slice(3)}</div>
+        <div class="link">${esc(url)}</div>
+        <button class="btn kucuk-btn" id="kopyala">🔗 Linki kopyala / paylaş</button>
+      </div>
+      <div class="kart ayar-kart">
+        <h3>Ayarlar</h3>
+        <label>Soru sayısı</label><div class="secim">${secim('adet',[5,10,15,20])}</div>
+        <label>Süre (saniye)</label><div class="secim">${secim('sure',[10,15,20,30])}</div>
+        <label>Kategori</label>
+        <select id="katSec">${KATEGORILER.map(k => `<option ${A.kat===k?'selected':''}>${k}</option>`).join('')}</select>
+        <label class="onay"><input type="checkbox" id="benDe" ${H.hostOynuyor?'checked':''}> Bu cihazda ben de oynuyorum</label>
+        <input id="hostAd" maxlength="16" placeholder="Adın" value="${esc(H.hostAd || depo('nsquiz-ad') || '')}" class="${H.hostOynuyor?'':'gizli'}">
+      </div>
+    </div>
+    <div class="kart oyuncu-kart"><h3>Oyuncular (<span id="say">0</span>)</h3><div id="liste" class="liste"></div></div>
+    <button class="btn buyuk" id="basla">Başla ▶</button>
+  </div>`;
+  app.querySelectorAll('.secim button').forEach(b => b.onclick = () => {
+    H.ayar[b.dataset.k] = Number(b.dataset.v);
+    b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('aktif', x === b));
+  });
+  $('#katSec').onchange = e => H.ayar.kat = e.target.value;
+  $('#benDe').onchange = e => { H.hostOynuyor = e.target.checked; $('#hostAd').classList.toggle('gizli', !H.hostOynuyor); lobiListe(); };
+  $('#hostAd').oninput = e => { H.hostAd = e.target.value.trim().slice(0,16); lobiListe(); };
+  H.hostAd = $('#hostAd').value.trim();
+  $('#kopyala').onclick = async () => {
+    try{
+      if(navigator.share) await navigator.share({title:'NS Quiz', text:'NS Quiz oyununa katıl! Kod: '+H.kod, url});
+      else { await navigator.clipboard.writeText(url); uyar('Link kopyalandı'); }
+    }catch(e){}
+  };
+  $('#basla').onclick = oyunBasla;
+  herkese({t:'lobi'});
+  lobiListe();
+}
+
+function lobiListe(){
+  const liste = $('#liste'); if(!liste) return;
+  const ogeler = [...H.oy.values()];
+  let html = ogeler.map(o => `<span class="chip ${o.online?'':'off'}">${esc(o.ad)}</span>`).join('');
+  if(H.hostOynuyor && H.hostAd) html = `<span class="chip" style="background:#d89e00">${esc(H.hostAd)} (ekran)</span>` + html;
+  liste.innerHTML = html || '<span class="bos">Oyuncular bekleniyor… QR\'ı okutun 📱</span>';
+  const sayi = ogeler.filter(o => o.online).length + (H.hostOynuyor && H.hostAd ? 1 : 0);
+  $('#say').textContent = sayi;
+  $('#basla').disabled = sayi < 1;
+}
+
+function oyunBasla(){
+  if(H.hostOynuyor){
+    if(!H.hostAd){ uyar('Ekranda oynayacaksan adını yaz'); return; }
+    depo('nsquiz-ad', H.hostAd);
+  }
+  // ayrılmış oyuncuları temizle, skorları sıfırla
+  for(const [k,o] of H.oy) if(!o.online || o.host) H.oy.delete(k);
+  for(const o of H.oy.values()){ o.puan = 0; o.seri = 0; o.son = 0; o.cevap = null; }
+  if(H.hostOynuyor) H.oy.set('__host', {ad:H.hostAd, puan:0, seri:0, cevap:null, ms:0, son:0, host:true, online:true});
+  if(H.oy.size === 0){ uyar('En az 1 oyuncu lazım'); return; }
+
+  // Daha önce sorulanları öne alma: önce hiç sorulmamışlar
+  let havuz = H.ayar.kat === 'Karışık' ? SORULAR : SORULAR.filter(s => s[0] === H.ayar.kat);
+  let kullanilan = [];
+  try{ kullanilan = JSON.parse(depo('nsquiz-kullanilan') || '[]'); }catch(e){}
+  const kSet = new Set(kullanilan);
+  const yeni = karistir(havuz.filter(s => !kSet.has(s[1])));
+  const eski = karistir(havuz.filter(s => kSet.has(s[1])));
+  const secilen = [...yeni, ...eski].slice(0, Math.min(H.ayar.adet, havuz.length));
+  let yeniKul = [...kullanilan, ...secilen.map(s => s[1])];
+  if(yeni.length < secilen.length) yeniKul = secilen.map(s => s[1]); // hepsi soruldu → listeyi sıfırla
+  depo('nsquiz-kullanilan', JSON.stringify(yeniKul.slice(-400)));
+
+  H.sorular = secilen.map(s => {
+    const sec = karistir(s.slice(2));
+    return {kat:s[0], metin:s[1], sec, dogru:sec.indexOf(s[2])};
+  });
+  H.i = -1;
+  sonrakiSoru();
+}
+
+function sonrakiSoru(){
+  clearInterval(H.timer);
+  H.i++;
+  if(H.i >= H.sorular.length) return bitis();
+  for(const o of H.oy.values()){ o.cevap = null; o.ms = 0; o.son = 0; }
+  H.durum = 'hazir';
+  const s = H.sorular[H.i];
+  herkese({t:'hazir', i:H.i, n:H.sorular.length, kat:s.kat});
+  app.innerHTML = `<div class="tam"><div class="etiket">${esc(s.kat)}</div><div class="hazir-no">${H.i+1}<span style="font-size:40px;opacity:.6">/${H.sorular.length}</span></div><div class="durum">Hazır ol!</div></div>`;
+  bip(520,.1); setTimeout(()=>bip(520,.1),700); setTimeout(()=>bip(780,.2),1400);
+  setTimeout(soruBaslat, 2200);
+}
+
+function soruGonder(o){
+  const s = H.sorular[H.i];
+  const kalan = Math.max(0, H.ayar.sure*1000 - (Date.now() - H.basla));
+  gonder(o, {t:'soru', i:H.i, n:H.sorular.length, kat:s.kat, metin:s.metin, sec:s.sec, kalan});
+}
+
+function soruBaslat(){
+  H.durum = 'soru'; H.basla = Date.now(); H.sonTik = -1;
+  for(const o of H.oy.values()) soruGonder(o);
+  const s = H.sorular[H.i];
+  const hostO = H.oy.get('__host');
+  app.innerHTML = `<div class="ekran">
+    <div class="ust-bar"><span class="etiket">${H.i+1} / ${H.sorular.length}</span><span class="etiket">${esc(s.kat)}</span><span class="etiket">Kod: ${H.kod}</span></div>
+    <div class="soru-kart">${esc(s.metin)}</div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="orta"><div class="sayac" id="sayac">${H.ayar.sure}</div>
+      <div class="cevap-say"><b id="cevapSay">0</b>cevap</div></div>
+    <div class="secenekler">${s.sec.map((t,k) => `<button class="sec ${RENK[k]}" data-k="${k}" ${hostO?'':'disabled style="cursor:default"'}><span class="s">${SEKIL[k]}</span>${esc(t)}</button>`).join('')}</div>
+  </div>`;
+  if(hostO){
+    app.querySelectorAll('.secenekler .sec').forEach(b => b.onclick = () => {
+      if(hostO.cevap !== null) return;
+      const k = Number(b.dataset.k);
+      app.querySelectorAll('.secenekler .sec').forEach(x => x.classList.toggle('soluk', x !== b));
+      b.classList.add('secildi');
+      cevapAl(hostO, H.i, k);
+    });
+  }
+  const T = H.ayar.sure*1000;
+  H.timer = setInterval(() => {
+    const gecen = Date.now() - H.basla, kalan = Math.max(0, T - gecen);
+    const sn = Math.ceil(kalan/1000);
+    const sayac = $('#sayac'); if(!sayac) return;
+    sayac.textContent = sn; sayac.classList.toggle('az', sn <= 5);
+    $('#bar').style.width = (kalan/T*100) + '%';
+    if(sn <= 5 && sn !== H.sonTik && sn > 0){ H.sonTik = sn; sesTik(); }
+    if(kalan <= 0) cevapGoster();
+  }, 100);
+}
+
+function cevapAl(o, q, a){
+  if(H.durum !== 'soru' || q !== H.i || o.cevap !== null) return;
+  a = Number(a); if(!(a >= 0 && a < 4)) return;
+  o.cevap = a; o.ms = Date.now() - H.basla;
+  gonder(o, {t:'alindi'});
+  const aktif = [...H.oy.values()].filter(x => x.online);
+  const cevaplayan = aktif.filter(x => x.cevap !== null).length;
+  const el = $('#cevapSay'); if(el) el.textContent = cevaplayan;
+  bip(440,.05,'sine',.06);
+  if(cevaplayan >= aktif.length) setTimeout(cevapGoster, 500);
+}
+
+function sonucPaket(o){
+  const s = H.sorular[H.i], sira = siralama();
+  return {t:'sonuc', dogru:s.dogru, dogruMetin:s.sec[s.dogru], secim:o.cevap, son:o.son, puan:o.puan, seri:o.seri,
+          sira:sira.indexOf(o)+1, toplam:sira.length};
+}
+
+function cevapGoster(){
+  if(H.durum !== 'soru') return;
+  H.durum = 'cevap'; clearInterval(H.timer);
+  const s = H.sorular[H.i], T = H.ayar.sure*1000;
+  const once = new Map(siralama().map((o,k) => [o,k]));
+  for(const o of H.oy.values()){
+    if(o.cevap === s.dogru){
+      o.seri++;
+      const oran = Math.min(1, o.ms / T);
+      o.son = Math.round(1000 * (1 - oran/2)) + Math.min(o.seri-1, 5) * 50;
+      o.puan += o.son;
+    } else { o.seri = 0; o.son = 0; }
+  }
+  for(const o of H.oy.values()) gonder(o, sonucPaket(o));
+  const hostO = H.oy.get('__host');
+  if(hostO && hostO.cevap !== null){ hostO.cevap === s.dogru ? sesDogru() : sesYanlis(); } else sesDogru();
+
+  const adetler = [0,0,0,0];
+  for(const o of H.oy.values()) if(o.cevap !== null) adetler[o.cevap]++;
+  const sira = siralama();
+  const son = H.i === H.sorular.length - 1;
+  app.innerHTML = `<div class="ekran">
+    <div class="ust-bar"><span class="etiket">${H.i+1} / ${H.sorular.length}</span><span class="etiket">${esc(s.kat)}</span><span class="etiket">Kod: ${H.kod}</span></div>
+    <div class="soru-kart" style="font-size:26px">${esc(s.metin)}</div>
+    <div class="secenekler" style="flex:0">${s.sec.map((t,k) => `<div class="sec ${RENK[k]} ${k===s.dogru?'dogru':'soluk'}"><span class="s">${SEKIL[k]}</span>${esc(t)}<span class="adet">${adetler[k]}</span></div>`).join('')}</div>
+    <div class="baslik">🏆 Sıralama</div>
+    <div class="sira-liste">${sira.slice(0,8).map((o,k) => {
+      const yuk = once.get(o) > k ? ' ⬆' : '';
+      return `<div class="sira"><span class="no">${k+1}</span>${esc(o.ad)}${o.seri>=2?` <span title="seri">🔥${o.seri}</span>`:''}${yuk}<span class="p">${o.puan}</span>${o.son?`<span class="art">+${o.son}</span>`:''}</div>`;
+    }).join('')}</div>
+    <div class="alt-bar"><button class="btn buyuk" id="ileri">${son ? 'Sonuçlar 🏁' : 'Sonraki soru ▶'}</button></div>
+  </div>`;
+  $('#ileri').onclick = sonrakiSoru;
+}
+
+function bitisPaket(o){
+  const sira = siralama();
+  return {t:'bitti', sira:sira.indexOf(o)+1, toplam:sira.length, puan:o.puan,
+          liste:sira.slice(0,10).map(x => ({ad:x.ad, puan:x.puan}))};
+}
+
+function bitis(){
+  H.durum = 'bitti'; clearInterval(H.timer);
+  for(const o of H.oy.values()) gonder(o, bitisPaket(o));
+  const sira = siralama();
+  const pd = (o, n) => o ? `<div class="pd p${n}"><div class="isim">${esc(o.ad)}</div><div class="kutu">${n}<small>${o.puan} puan</small></div></div>` : `<div class="pd p${n}"></div>`;
+  app.innerHTML = `<div class="ekran">
+    <div class="baslik" style="font-size:40px">🏁 Oyun bitti!</div>
+    <div class="podyum">${pd(sira[1],2)}${pd(sira[0],1)}${pd(sira[2],3)}</div>
+    <div class="sira-liste">${sira.slice(3).map((o,k) => `<div class="sira"><span class="no">${k+4}</span>${esc(o.ad)}<span class="p">${o.puan}</span></div>`).join('')}</div>
+    <div class="alt-bar"><button class="btn ikinci" onclick="anaEkran();location.reload()">Çıkış</button><button class="btn buyuk" id="tekrar">🔁 Yeniden oyna</button></div>
+  </div>`;
+  konfeti(); sesDogru(); setTimeout(sesDogru, 300);
+  $('#tekrar').onclick = () => { H.durum = 'lobi'; H.oy.delete('__host'); lobiCiz(); };
+}
+
+/* ================= OYUNCU ================= */
+const P = {peer:null, conn:null, kod:'', ad:'', i:-1, bitis:0, timer:null, cevapladi:false};
+
+function katilEkran(kod){
+  P.kod = kod;
+  history.replaceState(null,'',tabanUrl() + '?oda=' + kod);
+  app.innerHTML = `<div class="ekran merkez">
+    <div class="logo">NS <span>Quiz</span></div>
+    <div class="kart">
+      <div class="kucuk">Oyun kodu</div>
+      <div class="kod">${kod.slice(0,3)} ${kod.slice(3)}</div>
+      <input id="adIn" maxlength="16" placeholder="Adın" value="${esc(depo('nsquiz-ad') || '')}">
+      <button class="btn buyuk" id="gir">Oyuna gir ▶</button>
+      <button class="btn ikinci" id="geri" style="font-size:14px;padding:10px">Farklı kod</button>
+    </div>
+  </div>`;
+  const gir = () => {
+    const ad = $('#adIn').value.trim().slice(0,16);
+    if(!ad){ uyar('Önce adını yaz'); return; }
+    bip(1,.01,'sine',.001); // telefonda sesi açmak için
+    baglan(ad);
+  };
+  $('#gir').onclick = gir;
+  $('#adIn').onkeydown = e => { if(e.key === 'Enter') gir(); };
+  $('#geri').onclick = anaEkran;
+}
+
+function bilgiCiz(baslik, alt='', ikon=''){
+  clearInterval(P.timer);
+  app.innerHTML = `<div class="tam">${ikon?`<div class="buyuk-ikon">${ikon}</div>`:''}<div class="durum">${baslik}${alt?`<small>${alt}</small>`:''}</div>${P.ad?`<div class="puan-kutu">${esc(P.ad)}</div>`:''}</div>`;
+}
+
+function baglan(ad){
+  P.ad = ad; depo('nsquiz-ad', ad);
+  app.innerHTML = `<div class="tam"><div class="spin"></div><div class="durum">Bağlanılıyor…</div></div>`;
+  if(P.peer && !P.peer.destroyed && P.peer.open){ connAc(); return; }
+  try{ P.peer && P.peer.destroy(); }catch(e){}
+  P.peer = new Peer();
+  P.peer.on('open', connAc);
+  P.peer.on('disconnected', () => { try{ P.peer.reconnect(); }catch(e){} });
+  P.peer.on('error', e => {
+    if(e.type === 'peer-unavailable'){ uyar('Oyun bulunamadı. Kodu kontrol et.'); katilEkran(P.kod); }
+    else if(!P.conn || !P.conn.open){ kopukCiz('Bağlantı hatası ('+e.type+')'); }
+  });
+}
+
+function connAc(){
+  const c = P.peer.connect(PREFIX + P.kod, {reliable:true});
+  P.conn = c;
+  c.on('open', () => c.send({t:'katil', ad:P.ad}));
+  c.on('data', oyuncuVeri);
+  c.on('close', () => { if(P.conn === c) kopukCiz(); });
+}
+
+function kopukCiz(m){
+  clearInterval(P.timer);
+  app.innerHTML = `<div class="tam"><div class="buyuk-ikon">📡</div><div class="durum">Bağlantı koptu<small>${esc(m || 'Ekran kapanmış ya da internet gitmiş olabilir')}</small></div>
+    <button class="btn buyuk" id="tekrarBag">Tekrar bağlan</button><button class="btn ikinci" onclick="anaEkran()">Ana ekran</button></div>`;
+  $('#tekrarBag').onclick = () => baglan(P.ad);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible' && P.ad && P.kod && P.conn && !P.conn.open) baglan(P.ad);
+});
+
+function oyuncuVeri(d){
+  if(!d || typeof d !== 'object') return;
+  switch(d.t){
+    case 'red': uyar(d.m); try{ P.conn.close(); }catch(e){} P.conn = null; katilEkran(P.kod); break;
+    case 'hosgeldin': P.ad = d.ad; break;
+    case 'lobi': bilgiCiz('Oyuna girdin! 🎉', 'Oyunun başlamasını bekle…', '✅'); titre(80); break;
+    case 'bekle': bilgiCiz('Bekle…', 'Sonraki soru birazdan', '⏳'); break;
+    case 'hazir':
+      clearInterval(P.timer);
+      app.innerHTML = `<div class="tam"><div class="etiket">${esc(d.kat)}</div><div class="hazir-no">${d.i+1}<span style="font-size:36px;opacity:.6">/${d.n}</span></div><div class="durum">Hazır ol!</div></div>`;
+      titre(60);
+      break;
+    case 'soru': soruCiz(d); break;
+    case 'alindi': alindiCiz(); break;
+    case 'sonuc': sonucCiz(d); break;
+    case 'bitti': bitisCiz(d); break;
+  }
+}
+
+function soruCiz(d){
+  clearInterval(P.timer);
+  P.i = d.i; P.cevapladi = false; P.bitis = Date.now() + d.kalan;
+  app.innerHTML = `<div class="ekran">
+    <div class="oy-ust"><span class="etiket">${d.i+1}/${d.n}</span><div class="sayac" id="sayac" style="width:60px;height:60px;font-size:26px">${Math.ceil(d.kalan/1000)}</div><span class="etiket">${esc(P.ad)}</span></div>
+    <div class="oy-soru">${esc(d.metin)}</div>
+    <div class="oy-sec">${d.sec.map((t,k) => `<button class="sec ${RENK[k]}" data-k="${k}"><span class="s">${SEKIL[k]}</span>${esc(t)}</button>`).join('')}</div>
+  </div>`;
+  app.querySelectorAll('.oy-sec .sec').forEach(b => b.onclick = () => {
+    if(P.cevapladi) return;
+    P.cevapladi = true;
+    const k = Number(b.dataset.k);
+    app.querySelectorAll('.oy-sec .sec').forEach(x => x.classList.toggle('soluk', x !== b));
+    b.classList.add('secildi');
+    titre(40);
+    try{ P.conn.send({t:'cevap', q:P.i, a:k}); }catch(e){}
+  });
+  P.timer = setInterval(() => {
+    const sn = Math.max(0, Math.ceil((P.bitis - Date.now())/1000));
+    const el = $('#sayac'); if(!el) return;
+    el.textContent = sn; el.classList.toggle('az', sn <= 5);
+    if(sn <= 0){ clearInterval(P.timer); if(!P.cevapladi) bilgiCiz('Süre doldu ⏰', 'Sonuç bekleniyor…'); }
+  }, 200);
+}
+
+function alindiCiz(){
+  // seçilen şık ekranda görünür kalsın, altına not düşelim
+  const yer = app.querySelector('.oy-sec');
+  if(yer && !app.querySelector('#alindiNot')){
+    const n = document.createElement('div'); n.id = 'alindiNot'; n.className = 'durum'; n.style.fontSize = '20px';
+    n.innerHTML = 'Cevabın alındı ✔<small>Diğerleri bekleniyor…</small>';
+    yer.after(n);
+  }
+}
+
+function sonucCiz(d){
+  clearInterval(P.timer);
+  const dogru = d.secim === d.dogru, cevapsiz = d.secim === null;
+  document.body.style.background = '';
+  app.innerHTML = `<div class="tam sonuc-ekran ${dogru?'dogru-bg':'yanlis-bg'}">
+    <div class="buyuk-ikon">${dogru?'✅':cevapsiz?'⏰':'❌'}</div>
+    <div class="durum">${dogru?'Doğru!':cevapsiz?'Cevap vermedin':'Yanlış'}
+      ${dogru?'':`<small>Doğru cevap: <b>${esc(d.dogruMetin)}</b></small>`}</div>
+    ${dogru?`<div class="puan-kutu">+${d.son}${d.seri>=2?` · 🔥 ${d.seri} seri`:''}</div>`:''}
+    <div class="puan-kutu">Toplam: ${d.puan} puan</div>
+    <div class="durum" style="font-size:20px">${d.sira}. sıradasın <small>${d.toplam} oyuncu</small></div>
+  </div>`;
+  if(dogru){ sesDogru(); titre([60,40,60]); } else { sesYanlis(); titre(300); }
+}
+
+function bitisCiz(d){
+  clearInterval(P.timer);
+  const ikon = d.sira === 1 ? '🏆' : d.sira === 2 ? '🥈' : d.sira === 3 ? '🥉' : '🎯';
+  app.innerHTML = `<div class="ekran merkez">
+    <div class="buyuk-ikon">${ikon}</div>
+    <div class="durum">${d.sira === 1 ? 'Kazandın!' : d.sira + '. oldun'}<small>${d.puan} puan</small></div>
+    <div class="sira-liste" style="width:100%;max-width:420px">${d.liste.map((o,k) => `<div class="sira ${o.ad===P.ad?'ben':''}"><span class="no">${k+1}</span>${esc(o.ad)}<span class="p">${o.puan}</span></div>`).join('')}</div>
+    <p class="alt" style="font-size:15px">Yeni oyun ekrandan başlatılınca buraya düşecek.</p>
+  </div>`;
+  if(d.sira === 1){ konfeti(); sesDogru(); }
+}
+
+/* ================= BAŞLAT ================= */
+const odaParam = (new URLSearchParams(location.search).get('oda') || '').replace(/\D/g,'');
+if(typeof Peer === 'undefined'){
+  app.innerHTML = `<div class="ekran merkez"><div class="durum">Bağlantı kütüphanesi yüklenemedi<small>İnterneti kontrol edip sayfayı yenile</small></div><button class="btn" onclick="location.reload()">Yenile</button></div>`;
+} else if(odaParam.length === 6) katilEkran(odaParam);
+else anaEkran();
+</script>
+</body>
+</html>
