@@ -110,6 +110,14 @@ input:focus,select:focus{border-color:#46178f}
 .yukleniyor{font-size:22px;font-weight:800}
 .spin{width:46px;height:46px;border:5px solid rgba(255,255,255,.3);border-top-color:#ffd23f;border-radius:50%;animation:don 1s linear infinite;margin:0 auto 14px}
 @keyframes don{to{transform:rotate(360deg)}}
+.altin-bg{background:radial-gradient(circle,#ffcf3f 0,#e08a00 55%,#7a3b00 100%)!important}
+.altin-bg .durum,.altin-bg .hazir-no{color:#fff;text-shadow:0 5px 0 rgba(0,0,0,.3)}
+.x2{display:inline-block;background:linear-gradient(135deg,#ffe066,#ff9f1c);color:#5a2a00;font-weight:900;padding:6px 14px;border-radius:30px;box-shadow:0 3px 0 rgba(0,0,0,.25);animation:nabiz .6s infinite alternate}
+.carpan-dev{font-size:120px;font-weight:900;line-height:1;color:#fff;text-shadow:0 8px 0 rgba(0,0,0,.3);animation:buyu .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes buyu{from{transform:scale(0) rotate(-20deg)}}
+.pd.sakli{visibility:hidden}
+.pd.acil{visibility:visible;animation:yuksel .6s cubic-bezier(.2,1.4,.4,1)}
+@keyframes yuksel{from{transform:translateY(120px);opacity:0}}
 .hazir-no{font-size:110px;font-weight:900;line-height:1;text-shadow:0 6px 0 rgba(0,0,0,.25)}
 </style>
 </head>
@@ -667,6 +675,8 @@ function bip(f, d=.12, tip='sine', ses=.15){
 const sesDogru = () => { bip(660,.12); setTimeout(()=>bip(880,.22),120); };
 const sesYanlis = () => bip(200,.35,'sawtooth',.07);
 const sesTik = () => bip(1000,.05,'square',.05);
+function fanfar(){ [523,659,784,1047].forEach((f,i)=>setTimeout(()=>bip(f,.25,'triangle',.18),i*150)); setTimeout(()=>bip(1047,.6,'triangle',.18),700); }
+function davul(ms){ const t0=Date.now(); const loop=()=>{ if(Date.now()-t0>ms) return; bip(90+Math.random()*30,.06,'triangle',.25); setTimeout(loop,70); }; loop(); }
 function konfeti(){
   const renk=['#ffd23f','#e21b3c','#1368ce','#26890c','#fff'];
   for(let i=0;i<90;i++){
@@ -701,7 +711,7 @@ function anaEkran(){
 }
 
 /* ================= SUNUCU (HOST) ================= */
-const H = { peer:null, kod:'', oy:new Map(), ayar:{adet:10, sure:20, kat:'Karışık'},
+const H = { peer:null, kod:'', oy:new Map(), ayar:{adet:10, sure:20, kat:'Karışık', cift:true}, carpan:1,
             hostOynuyor:false, hostAd:'', sorular:[], i:-1, durum:'lobi', basla:0, timer:null, sonTik:-1 };
 
 function hostBaslat(){
@@ -771,6 +781,7 @@ function lobiCiz(){
         <label>Süre (saniye)</label><div class="secim">${secim('sure',[10,15,20,30])}</div>
         <label>Kategori</label>
         <select id="katSec">${KATEGORILER.map(k => `<option ${A.kat===k?'selected':''}>${k}</option>`).join('')}</select>
+        <label class="onay"><input type="checkbox" id="ciftSec" ${A.cift?'checked':''}> 🔥 Son soru çift puan</label>
         <label class="onay"><input type="checkbox" id="benDe" ${H.hostOynuyor?'checked':''}> Bu cihazda ben de oynuyorum</label>
         <input id="hostAd" maxlength="16" placeholder="Adın" value="${esc(H.hostAd || depo('nsquiz-ad') || '')}" class="${H.hostOynuyor?'':'gizli'}">
       </div>
@@ -783,6 +794,7 @@ function lobiCiz(){
     b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('aktif', x === b));
   });
   $('#katSec').onchange = e => H.ayar.kat = e.target.value;
+  $('#ciftSec').onchange = e => H.ayar.cift = e.target.checked;
   $('#benDe').onchange = e => { H.hostOynuyor = e.target.checked; $('#hostAd').classList.toggle('gizli', !H.hostOynuyor); lobiListe(); };
   $('#hostAd').oninput = e => { H.hostAd = e.target.value.trim().slice(0,16); lobiListe(); };
   H.hostAd = $('#hostAd').value.trim();
@@ -846,16 +858,24 @@ function sonrakiSoru(){
   for(const o of H.oy.values()){ o.cevap = null; o.ms = 0; o.son = 0; }
   H.durum = 'hazir';
   const s = H.sorular[H.i];
-  herkese({t:'hazir', i:H.i, n:H.sorular.length, kat:s.kat});
-  app.innerHTML = `<div class="tam"><div class="etiket">${esc(s.kat)}</div><div class="hazir-no">${H.i+1}<span style="font-size:40px;opacity:.6">/${H.sorular.length}</span></div><div class="durum">Hazır ol!</div></div>`;
-  bip(520,.1); setTimeout(()=>bip(520,.1),700); setTimeout(()=>bip(780,.2),1400);
-  setTimeout(soruBaslat, 2200);
+  const cift = H.ayar.cift && H.i === H.sorular.length - 1 && H.sorular.length > 1;
+  H.carpan = cift ? 2 : 1;
+  herkese({t:'hazir', i:H.i, n:H.sorular.length, kat:s.kat, cift});
+  if(cift){
+    app.innerHTML = `<div class="tam altin-bg"><div class="durum" style="font-size:40px">🔥 SON SORU 🔥</div><div class="carpan-dev">×2</div><div class="durum" style="font-size:30px">ÇİFT PUAN!<small>Sıralama tamamen değişebilir…</small></div><div class="etiket">${esc(s.kat)}</div></div>`;
+    davul(1600); setTimeout(fanfar, 1650); konfeti();
+    setTimeout(soruBaslat, 4200);
+  } else {
+    app.innerHTML = `<div class="tam"><div class="etiket">${esc(s.kat)}</div><div class="hazir-no">${H.i+1}<span style="font-size:40px;opacity:.6">/${H.sorular.length}</span></div><div class="durum">Hazır ol!</div></div>`;
+    bip(520,.1); setTimeout(()=>bip(520,.1),700); setTimeout(()=>bip(780,.2),1400);
+    setTimeout(soruBaslat, 2200);
+  }
 }
 
 function soruGonder(o){
   const s = H.sorular[H.i];
   const kalan = Math.max(0, H.ayar.sure*1000 - (Date.now() - H.basla));
-  gonder(o, {t:'soru', i:H.i, n:H.sorular.length, kat:s.kat, metin:s.metin, sec:s.sec, kalan});
+  gonder(o, {t:'soru', i:H.i, n:H.sorular.length, kat:s.kat, metin:s.metin, sec:s.sec, kalan, cift:H.carpan>1});
 }
 
 function soruBaslat(){
@@ -864,7 +884,7 @@ function soruBaslat(){
   const s = H.sorular[H.i];
   const hostO = H.oy.get('__host');
   app.innerHTML = `<div class="ekran">
-    <div class="ust-bar"><span class="etiket">${H.i+1} / ${H.sorular.length}</span><span class="etiket">${esc(s.kat)}</span><span class="etiket">Kod: ${H.kod}</span></div>
+    <div class="ust-bar"><span class="etiket">${H.i+1} / ${H.sorular.length}</span>${H.carpan>1?'<span class="x2">🔥 ×2 ÇİFT PUAN</span>':`<span class="etiket">${esc(s.kat)}</span>`}<span class="etiket">Kod: ${H.kod}</span></div>
     <div class="soru-kart">${esc(s.metin)}</div>
     <div class="bar"><i id="bar"></i></div>
     <div class="orta"><div class="sayac" id="sayac">${H.ayar.sure}</div>
@@ -907,7 +927,7 @@ function cevapAl(o, q, a){
 function sonucPaket(o){
   const s = H.sorular[H.i], sira = siralama();
   return {t:'sonuc', dogru:s.dogru, dogruMetin:s.sec[s.dogru], secim:o.cevap, son:o.son, puan:o.puan, seri:o.seri,
-          sira:sira.indexOf(o)+1, toplam:sira.length};
+          sira:sira.indexOf(o)+1, toplam:sira.length, cift:H.carpan>1};
 }
 
 function cevapGoster(){
@@ -919,7 +939,7 @@ function cevapGoster(){
     if(o.cevap === s.dogru){
       o.seri++;
       const oran = Math.min(1, o.ms / T);
-      o.son = Math.round(1000 * (1 - oran/2)) + Math.min(o.seri-1, 5) * 50;
+      o.son = (Math.round(1000 * (1 - oran/2)) + Math.min(o.seri-1, 5) * 50) * H.carpan;
       o.puan += o.son;
     } else { o.seri = 0; o.son = 0; }
   }
@@ -939,7 +959,7 @@ function cevapGoster(){
     <div class="baslik">🏆 Sıralama</div>
     <div class="sira-liste">${sira.slice(0,8).map((o,k) => {
       const yuk = once.get(o) > k ? ' ⬆' : '';
-      return `<div class="sira"><span class="no">${k+1}</span>${esc(o.ad)}${o.seri>=2?` <span title="seri">🔥${o.seri}</span>`:''}${yuk}<span class="p">${o.puan}</span>${o.son?`<span class="art">+${o.son}</span>`:''}</div>`;
+      return `<div class="sira"><span class="no">${k+1}</span>${esc(o.ad)}${o.seri>=2?` <span title="seri">🔥${o.seri}</span>`:''}${yuk}<span class="p">${o.puan}</span>${o.son?`<span class="art">+${o.son}${H.carpan>1?' 🔥':''}</span>`:''}</div>`;
     }).join('')}</div>
     <div class="alt-bar"><button class="btn buyuk" id="ileri">${son ? 'Sonuçlar 🏁' : 'Sonraki soru ▶'}</button></div>
   </div>`;
@@ -956,14 +976,18 @@ function bitis(){
   H.durum = 'bitti'; clearInterval(H.timer);
   for(const o of H.oy.values()) gonder(o, bitisPaket(o));
   const sira = siralama();
-  const pd = (o, n) => o ? `<div class="pd p${n}"><div class="isim">${esc(o.ad)}</div><div class="kutu">${n}<small>${o.puan} puan</small></div></div>` : `<div class="pd p${n}"></div>`;
+  const pd = (o, n) => o ? `<div class="pd p${n} sakli"><div class="isim">${esc(o.ad)}</div><div class="kutu">${n}<small>${o.puan} puan</small></div></div>` : `<div class="pd p${n}"></div>`;
   app.innerHTML = `<div class="ekran">
     <div class="baslik" style="font-size:40px">🏁 Oyun bitti!</div>
     <div class="podyum">${pd(sira[1],2)}${pd(sira[0],1)}${pd(sira[2],3)}</div>
-    <div class="sira-liste">${sira.slice(3).map((o,k) => `<div class="sira"><span class="no">${k+4}</span>${esc(o.ad)}<span class="p">${o.puan}</span></div>`).join('')}</div>
+    <div class="sira-liste" id="digerleri" style="visibility:hidden">${sira.slice(3).map((o,k) => `<div class="sira"><span class="no">${k+4}</span>${esc(o.ad)}<span class="p">${o.puan}</span></div>`).join('')}</div>
     <div class="alt-bar"><button class="btn ikinci" onclick="anaEkran();location.reload()">Çıkış</button><button class="btn buyuk" id="tekrar">🔁 Yeniden oyna</button></div>
   </div>`;
-  konfeti(); sesDogru(); setTimeout(sesDogru, 300);
+  const ac = (sel, t, fn) => setTimeout(() => { const e = app.querySelector(sel); if(e){ e.classList.remove('sakli'); e.classList.add('acil'); } fn && fn(); }, t);
+  davul(900);
+  ac('.p3', 1000, () => bip(523,.3,'triangle',.18));
+  ac('.p2', 2400, () => { bip(659,.3,'triangle',.18); davul(1700); });
+  ac('.p1', 4300, () => { fanfar(); konfeti(); const d = $('#digerleri'); if(d) d.style.visibility = 'visible'; });
   $('#tekrar').onclick = () => { H.durum = 'lobi'; H.oy.delete('__host'); lobiCiz(); };
 }
 
@@ -1041,6 +1065,10 @@ function oyuncuVeri(d){
     case 'bekle': bilgiCiz('Bekle…', 'Sonraki soru birazdan', '⏳'); break;
     case 'hazir':
       clearInterval(P.timer);
+      if(d.cift){
+        app.innerHTML = `<div class="tam altin-bg"><div class="durum" style="font-size:30px">🔥 SON SORU 🔥</div><div class="carpan-dev" style="font-size:96px">×2</div><div class="durum">ÇİFT PUAN!<small>Her şey bu soruda</small></div></div>`;
+        titre([100,60,100,60,300]); fanfar(); break;
+      }
       app.innerHTML = `<div class="tam"><div class="etiket">${esc(d.kat)}</div><div class="hazir-no">${d.i+1}<span style="font-size:36px;opacity:.6">/${d.n}</span></div><div class="durum">Hazır ol!</div></div>`;
       titre(60);
       break;
@@ -1055,7 +1083,7 @@ function soruCiz(d){
   clearInterval(P.timer);
   P.i = d.i; P.cevapladi = false; P.bitis = Date.now() + d.kalan;
   app.innerHTML = `<div class="ekran">
-    <div class="oy-ust"><span class="etiket">${d.i+1}/${d.n}</span><div class="sayac" id="sayac" style="width:60px;height:60px;font-size:26px">${Math.ceil(d.kalan/1000)}</div><span class="etiket">${esc(P.ad)}</span></div>
+    <div class="oy-ust"><span class="${d.cift?'x2':'etiket'}">${d.cift?'🔥 ×2':(d.i+1)+'/'+d.n}</span><div class="sayac" id="sayac" style="width:60px;height:60px;font-size:26px">${Math.ceil(d.kalan/1000)}</div><span class="etiket">${esc(P.ad)}</span></div>
     <div class="oy-soru">${esc(d.metin)}</div>
     <div class="oy-sec">${d.sec.map((t,k) => `<button class="sec ${RENK[k]}" data-k="${k}"><span class="s">${SEKIL[k]}</span>${esc(t)}</button>`).join('')}</div>
   </div>`;
@@ -1094,7 +1122,7 @@ function sonucCiz(d){
     <div class="buyuk-ikon">${dogru?'✅':cevapsiz?'⏰':'❌'}</div>
     <div class="durum">${dogru?'Doğru!':cevapsiz?'Cevap vermedin':'Yanlış'}
       ${dogru?'':`<small>Doğru cevap: <b>${esc(d.dogruMetin)}</b></small>`}</div>
-    ${dogru?`<div class="puan-kutu">+${d.son}${d.seri>=2?` · 🔥 ${d.seri} seri`:''}</div>`:''}
+    ${dogru?`<div class="puan-kutu">+${d.son}${d.cift?' (×2)':''}${d.seri>=2?` · 🔥 ${d.seri} seri`:''}</div>`:''}
     <div class="puan-kutu">Toplam: ${d.puan} puan</div>
     <div class="durum" style="font-size:20px">${d.sira}. sıradasın <small>${d.toplam} oyuncu</small></div>
   </div>`;
